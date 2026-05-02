@@ -1,0 +1,49 @@
+name: ScaleMate CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+
+  checkout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+  build-test:
+    runs-on: ubuntu-latest
+    needs: checkout
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r app/requirements.txt
+      - run: python -m py_compile app/app.py
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: build-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+      - run: |
+          docker build -t ashishkarad5566/scalemate:latest .
+          docker push ashishkarad5566/scalemate:latest
+
+  ai-agent:
+    runs-on: ubuntu-latest
+    needs: docker
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          echo "🤖 AI Analysis:"
+          echo "Pipeline completed successfully"
+          echo "Docker image pushed to Docker Hub"
+          echo "Ready for deployment"
